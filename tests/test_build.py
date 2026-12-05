@@ -1613,6 +1613,32 @@ class PerAppTests(BuildCase):
         self.built("--app-style", "tinted", "--tile", "#d0bcff", "--glyph", "#381e72")
         self.assertEqual(self.tile("apps/dev.duxlabs.files.svg"), "#d0bcff")
 
+    RIMMED = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><mask id="m"><rect stroke="#000"/></mask>'
+        '<rect width="40" height="40" fill="#F5F0FF" stroke="#9F7AEA" stroke-width="3"/></svg>'
+    )
+
+    def test_our_rim_stands_off_its_tile(self):
+        self.install("dev.duxlabs.files", self.RIMMED)
+        rim = self.tone("#9F7AEA")
+        # A deep tile within the gap of the rim moves below it, in its own hue; the mask's stroke is no rim.
+        self.built("--app-style", "color", "--tile", "#6750a4", "--glyph", "#ffffff")
+        tile = self.tile("apps/dev.duxlabs.files.svg")
+        self.assertAlmostEqual(self.tone(tile), rim - build.OWN_EDGE_GAP, delta=0.5)
+        self.assertAlmostEqual(build.lch_of(tile)[2], build.lch_of("#6750a4")[2], delta=2)
+        # A tile already that far off is kept.
+        self.built("--app-style", "color", "--tile", "#9ecaff", "--tiles", self.tiles({"dux": {"tile": "#112233"}}))
+        self.assertEqual(self.tile("apps/dev.duxlabs.files.svg"), "#112233")
+        # A dark --own-tone leaves no room below the rim, so the tile goes above it.
+        self.built("--app-style", "color", "--tile", "#6750a4", "--glyph", "#ffffff", "--own-tone", "40")
+        ours = self.icon("apps/dev.duxlabs.files.svg")
+        low = self.tone(build.STROKE_RE.findall(ours.split("dx-content", 1)[1])[0])
+        self.assertGreaterEqual(self.tone(self.tile("apps/dev.duxlabs.files.svg")) - low, build.OWN_EDGE_GAP - 0.5)
+        # Art without a rim keeps the deep tile.
+        self.install("dev.duxlabs.files", self.OURS)
+        self.built("--app-style", "color", "--tile", "#6750a4", "--glyph", "#ffffff")
+        self.assertEqual(self.tile("apps/dev.duxlabs.files.svg"), "#6750a4")
+
     def test_without_shell_or_dux_a_tiles_file_changes_nothing(self):
         src = self.shell_src()
         self.install("dev.duxlabs.files", self.OURS)

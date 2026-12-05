@@ -78,6 +78,11 @@ OWN_DEEP_TONES = (40.0, 100.0)
 # A light primary holds less chroma than its scheme's deep one (Material's T80 against T40 runs about 1.2 to 2.5
 # times less), so the deep tile takes back some of it.
 OWN_DEEP_CHROMA = 1.4
+# Our art outlines its light body with a mid-tone rim. On a tile within this many L* of the rim the outline melts
+# into the tile and the art reads as a flat smudge, so the tile moves this far below it (above it when that
+# leaves no room, as a dark --own-tone does). OWN_EDGE_FLOOR is the deepest tile it moves to.
+OWN_EDGE_GAP = 32.0
+OWN_EDGE_FLOOR = 12.0
 # Width of a tile's ring inside the tile outline; the stroke is twice that, its outer half clipped away.
 RING_WIDTH = 3.0
 # Room a tile's `reach` leaves between the icon and the tile edge (or its ring), and how far it may grow it.
@@ -312,6 +317,7 @@ STRAY_TOKEN_RE = re.compile(r"(?<![\w&])@[A-Za-z][\w-]*")
 COLOR_RE = re.compile(r"(?<=[\"':\s])#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?=[\"';\s)}])")
 NAME_RE = re.compile(r"[A-Za-z0-9_+][A-Za-z0-9_.+@-]*\Z")
 # A whole <mask> element: its colors are luminance that says how much shows, not paint.
+STROKE_RE = re.compile(r"stroke(?:=[\"']|:\s*)(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))\b")
 MASK_RE = re.compile(r"(<mask\b[^>]*?/>|<mask\b[^>]*>.*?</mask>)", re.DOTALL)
 # The template elements that draw the tile: self-closing, filled with @tile.
 TILE_SHAPE_RE = re.compile(r'<[A-Za-z][^<>]*\sfill="@tile"[^<>]*/>')
@@ -3082,6 +3088,23 @@ def deep_tile(tile: dict) -> dict:
     return {**tile, "tile": front, "back": darker(front), "glyph": toned(front, OWN_DEEP_TONES[1])}
 
 
+def clear_edge(tile: dict, content: str) -> dict:
+    """`tile` for our retoned art `content`: as it is, or moved OWN_EDGE_GAP L* off the art's rim, the darkest
+    stroke outside its masks, in its own hue and chroma. Art without a stroke keeps its tile."""
+    art = "".join(MASK_RE.split(content)[::2])
+    rims = [rgb_to_lab(parse_hex(color))[0] for color in STROKE_RE.findall(art)]
+    if not rims:
+        return tile
+    rim, front = min(rims), rgb_to_lab(parse_hex(tile["tile"]))[0]
+    if abs(front - rim) >= OWN_EDGE_GAP:
+        return tile
+    target = rim - OWN_EDGE_GAP
+    if target < OWN_EDGE_FLOOR:
+        target = min(OWN_TONE_RANGE[1], rim + OWN_EDGE_GAP)
+    deep = toned(tile["tile"], target)
+    return {**tile, "tile": deep, "back": darker(deep)}
+
+
 def build_vendor(
     theme: Theme,
     recipe: dict,
@@ -3134,8 +3157,8 @@ def build_vendor(
             # No tile to keep light content off, so the tones span up to the tile color.
             bare = mono_wrap(bare, palette, contrast, "tile")
         elif app_style == "color" and ours:
-            tiled = deep_tile(tiled)
             content = retone(content, tint, own_tone)
+            tiled = clear_edge(deep_tile(tiled), content)
             bare = retone(bare, palette["tile"])
         theme.add_icon("apps", name, assemble(templates.get(tiled), content), bare)
         theme.paths.update((icon, name) for icon in record["icons"] if is_icon_path(icon))
