@@ -97,9 +97,17 @@ func (a *Assets) readIndexTemplate() (string, error) {
 	return string(data), nil
 }
 
+var artAliases = map[string]string{
+	"com.slack.Slack": "slack",
+	"ghostty":         "com.mitchellh.ghostty",
+}
+
 func (a *Assets) artOverride(name string) (sourceFile, bool) {
 	if a == nil || a.SrcFS == nil {
 		return sourceFile{}, false
+	}
+	if canonical, ok := artAliases[name]; ok {
+		name = canonical
 	}
 	rel := path.Join("art", "apps", name+".svg")
 	info, err := fs.Stat(a.SrcFS, rel)

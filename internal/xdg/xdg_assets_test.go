@@ -67,6 +67,16 @@ func TestGlyphsFSAndThemes(t *testing.T) {
 	if err != nil || curPath != "mono/apps/com.mitchellh.ghostty.svg" {
 		t.Fatalf("Curated(Ghostty) = (%q, %v)", curPath, err)
 	}
+	for name, want := range map[string]string{
+		"Alacritty":          "mono/apps/Alacritty.svg",
+		"com.slack.Slack":    "mono/apps/slack.svg",
+		"org.gnome.Software": "",
+	} {
+		got, err := gEmbed.Curated([]string{name})
+		if err != nil || got != want {
+			t.Errorf("Curated(%q) = (%q, %v), want %q", name, got, err, want)
+		}
+	}
 	if none, err := gEmbed.Curated([]string{"google-chrome"}); err != nil || none != "" {
 		t.Fatalf("Curated(google-chrome) = (%q, %v)", none, err)
 	}

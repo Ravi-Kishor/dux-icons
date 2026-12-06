@@ -1,2 +1,5 @@
-<!-- Ghostty: a ghost with a shell prompt for a face, drawn for Dux Icons (MIT) in the stroke style of the other glyphs here. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" fill="none" stroke="#000" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M40 164V84a56 56 0 0 1 112 0v80l-18.67-12-18.66 12-18.67-12-18.67 12-18.66-12z"/><path d="m72 84 22 17-22 17m34 2h20"/></svg>
+<!-- Ghostty: original one-color glyph for Dux Icons (MIT). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#000">
+  <path fill-rule="evenodd" d="M13 55V29C13 15.6 21.5 6 32 6s19 9.6 19 23v26c-4 3-7-2-10-2s-5 5-9 5-6-5-9-5-6 5-10 2Zm7-7c3 3 5-1 8-1s2 4 4 4 1-4 4-4 5 4 8 1V29c0-8.8-5.2-15-12-15s-12 6.2-12 15v19Z"/>
+  <path d="m25 27 6 5-6 5m11 0h6" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

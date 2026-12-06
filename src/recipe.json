@@ -37,6 +37,18 @@
     {
       "match": ["places/folder", "places/folder-*", "places/user-home", "places/user-desktop", "status/folder-open"],
       "offset": [0, -1.6]
+    },
+    {
+      "match": ["apps/slack", "apps/com.slack.Slack"],
+      "scale": 0.9
+    },
+    {
+      "match": ["apps/com.mitchellh.ghostty", "apps/ghostty"],
+      "scale": 0.88
+    },
+    {
+      "match": ["apps/Alacritty", "apps/com.alacritty.Alacritty"],
+      "scale": 0.86
     }
   ],
   "inherits": ["hicolor"]

@@ -8,23 +8,24 @@ import (
 )
 
 const (
-	Canvas       = 64.0
-	ScaleMax     = 512
-	ScaleMin     = 16
-	ScaleSize    = 64
-	IDPrefix     = "c-"
-	ScopeID      = "dx-content"
-	ClipID       = "dx-clip"
-	MonoID       = "dx-mono"
-	OurApps      = "dev.duxlabs."
-	FillID       = "dx-fill"
-	ShapeID      = "dx-shape"
-	GlyphID      = "dx-glyph"
-	CutID        = "dx-cut"
-	HighlightID  = "dx-shine"
-	ShadowID     = "dx-drop"
-	BleedID      = "dx-bleed"
-	GlassSheenID = "dx-sheen"
+	Canvas          = 64.0
+	ScaleMax        = 512
+	ScaleMin        = 16
+	ScaleSize       = 64
+	IDPrefix        = "c-"
+	ScopeID         = "dx-content"
+	ClipID          = "dx-clip"
+	MonoID          = "dx-mono"
+	OurApps         = "dev.duxlabs."
+	FillID          = "dx-fill"
+	ShapeID         = "dx-shape"
+	GlyphID         = "dx-glyph"
+	CutID           = "dx-cut"
+	HighlightID     = "dx-shine"
+	ShadowID        = "dx-drop"
+	BleedID         = "dx-bleed"
+	GlassSheenID    = "dx-sheen"
+	GlassSpecularID = "dx-specular"
 )
 
 // BuildError aborts the build without publishing output.

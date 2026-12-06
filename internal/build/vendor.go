@@ -1,8 +1,10 @@
 package build
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -24,6 +26,8 @@ var (
 	}
 	symbolicOtherCSSRE  = regexp.MustCompile(`(?i)fill\s*:\s*none|(?:clip-path|mask|filter)\s*:`)
 	symbolicStrokeCSSRE = regexp.MustCompile(`(?i)stroke\s*:\s*`)
+	artPlateRE          = regexp.MustCompile(`<[A-Za-z][^<>]*\sdata-dux-plate="true"[^<>]*/>`)
+	artPlateFillRE      = regexp.MustCompile(`fill="[^"]*"`)
 )
 
 func hasSymbolicRefusedCSS(css string) bool {
@@ -37,6 +41,29 @@ func hasSymbolicRefusedCSS(css string) bool {
 		}
 	}
 	return false
+}
+
+// adaptArtPlate redraws a marked replacement-art plate with the active tile shape.
+func adaptArtPlate(content string, templates *template.Templates) string {
+	if templates == nil {
+		return content
+	}
+	marked := artPlateRE.FindString(content)
+	if marked == "" {
+		return content
+	}
+	fill := artPlateFillRE.FindString(marked)
+	if fill == "" {
+		return content
+	}
+	var shapes strings.Builder
+	for _, shape := range template.TileShapeRE.FindAllString(templates.Text(), -1) {
+		shapes.WriteString(strings.ReplaceAll(shape, `fill="@tile"`, fill))
+	}
+	if shapes.Len() == 0 {
+		return content
+	}
+	return strings.Replace(content, marked, shapes.String(), 1)
 }
 
 // VendorContents loads sf once and renders it as inline SVG or raster markup for each slot in slots.
@@ -323,6 +350,7 @@ func appGlyph(
 	duotoneContent, duotoneBare string,
 	contrast float64,
 	monogram *string,
+	scale float64,
 ) (string, string, string, error) {
 	glyphColor := tile.Glyph
 	bareColor := palette.Tile
@@ -331,7 +359,7 @@ func appGlyph(
 	}
 
 	drawn := func(root *svg.Element, alphaRow [5]float64) (string, string, error) {
-		fg, err := svg.FitGlyph(root, color.GlyphSize, true)
+		fg, err := svg.FitGlyph(root, color.GlyphSize*scale, true)
 		if err != nil {
 			return "", "", err
 		}
@@ -635,6 +663,10 @@ func buildVendorWithMeasures(
 	for _, name := range names {
 		record := wanted[name]
 		report.Add("vendor-icons")
+		artScale, err := AppArtScale(name, recipe)
+		if err != nil {
+			return err
+		}
 
 		var nameSlot *color.Slot
 		load := func(sf sourceFile) (loadedVendor, error) {
@@ -646,6 +678,9 @@ func buildVendorWithMeasures(
 			kind, markups, err := VendorContents(assets.SrcFS, measures.PNGChecker(), sf, []color.Slot{slot, fullSlot})
 			if err != nil {
 				return loadedVendor{}, err
+			}
+			if sf.FromArt {
+				markups[0] = adaptArtPlate(markups[0], templates)
 			}
 			return loadedVendor{kind: kind, content: markups[0], bare: markups[1]}, nil
 		}
@@ -734,7 +769,7 @@ func buildVendorWithMeasures(
 
 		if isGlyphStyle(appStyle) {
 			stage, content, bare, err = appGlyph(
-				name, record, sf, hasSource, assets.SrcFS, glyphs, tiled, palette, content, bare, contrast, letter,
+				name, record, sf, hasSource, assets.SrcFS, glyphs, tiled, palette, content, bare, contrast, letter, artScale,
 			)
 			if err != nil {
 				return err
@@ -785,6 +820,9 @@ func buildVendorWithMeasures(
 			}
 			zone := ink.TileZone(templates.Text(), svg.MarkupOutlines)
 			content, how = ink.FitVendor(content, measuredInk, s, tile, templates, zone, appStyle, fit.Optical, fit.Bleed, markFn)
+			if artScale != 1 {
+				content = template.Grow(content, artScale)
+			}
 			if how != "none" {
 				report.AddFit(how, name)
 			}
@@ -858,6 +896,14 @@ func buildVendorWithMeasures(
 				if how == "optical" || how == "plate" {
 					zone := ink.TileZone(small.Text(), svg.MarkupOutlines)
 					_, _, _, outline := ink.OpticalFit(measuredInk, s, tile, zone)
+					if artScale != 1 {
+						for i, p := range outline {
+							outline[i] = ink.Point{
+								color.Canvas/2 + artScale*(p[0]-color.Canvas/2),
+								color.Canvas/2 + artScale*(p[1]-color.Canvas/2),
+							}
+						}
+					}
 					scale = ink.SmallGrowth(outline, zone, tile != nil && tile.Ring != "", scale)
 				}
 			}
@@ -1195,6 +1241,41 @@ func BuildAppSymbolics(
 	return nil
 }
 
+// cacheArtSource exposes embedded art to DMS's path-based logo sampler.
+func cacheArtSource(dirs *xdg.Dirs, assets *Assets, sf sourceFile) (string, error) {
+	data, err := readSourceBytes(assets.SrcFS, sf)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(data)
+	dir := filepath.Join(dirs.CacheHome, "dux-icons", "art")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	name := fmt.Sprintf("%x-%s", sum[:8], sf.baseName())
+	out := filepath.Join(dir, name)
+	if info, err := os.Lstat(out); err == nil && info.Mode().IsRegular() && info.Size() == int64(len(data)) {
+		return out, nil
+	}
+	tmp, err := os.CreateTemp(dir, ".art-*.tmp")
+	if err != nil {
+		return "", err
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return "", err
+	}
+	if err := tmp.Close(); err != nil {
+		return "", err
+	}
+	if err := os.Rename(tmpName, out); err != nil {
+		return "", err
+	}
+	return out, nil
+}
+
 // VendorSources returns app icon name -> resolved source path (skipping own icons and dev.duxlabs.*).
 func VendorSources(recipe map[string]any, dirs *xdg.Dirs, assets *Assets, fit FitConfig) (map[string]string, error) {
 	measures := NewMeasures(dirs, assets.SrcFS, nil)
@@ -1257,6 +1338,12 @@ func vendorSourcesWithMeasures(recipe map[string]any, dirs *xdg.Dirs, assets *As
 			} else {
 				sources[name] = absPath
 			}
+		} else if sf.FromArt {
+			path, err := cacheArtSource(dirs, assets, sf)
+			if err != nil {
+				return nil, err
+			}
+			sources[name] = path
 		} else {
 			sources[name] = assets.srcDisplayPath(sf.SrcRel)
 		}

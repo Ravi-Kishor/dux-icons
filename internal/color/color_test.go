@@ -843,8 +843,8 @@ func TestReferenceByteParity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if g.Glass != 0.78 || g.Glyph != "#e5efff" || g.Back != "#939cab" {
-		t.Errorf("Glass(#1f578a, #e5efff) = %+v, want glass=0.78 glyph=#e5efff back=#939cab", g)
+	if g.Glass != 0.85 || g.Glyph != "#e5efff" || g.Back != "#939cab" {
+		t.Errorf("Glass(#1f578a, #e5efff) = %+v, want glass=0.85 glyph=#e5efff back=#939cab", g)
 	}
 }
 

@@ -22,11 +22,14 @@ const (
 	HighlightFade      = 0.55
 	HighlightLightTile = 65.0
 
-	GlassContrast  = 3.1
-	GlassSheenBase = 0.16
-	GlassSheenCap  = 0.4
-	GlassSheenFade = 0.6
-	GlassBackGap   = 30.0
+	GlassContrast     = 3.1
+	GlassSheenBase    = 0.28
+	GlassSheenCap     = 0.4
+	GlassSheenFade    = 0.6
+	GlassSpecularBase = 0.16
+	GlassSpecularCap  = 0.28
+	GlassSpecularFade = 0.12
+	GlassBackGap      = 30.0
 
 	GlyphSize        = 0.58
 	BareGlyphSize    = 0.84
@@ -64,9 +67,9 @@ var (
 	ColorContexts     = [3]string{"places", "mimetypes", "status"}
 	GlassOpacity      = [2]float64{0.3, 0.9}
 	GlassFloors       = [3]float64{0.12, 0.3, 0.8}
-	GlassRim          = [2]float64{0.5, 0.14}
+	GlassRim          = [2]float64{0.68, 0.18}
 	GlassRimCap       = [2]float64{0.9, 0.4}
-	GlassTones        = [2]float64{18.0, 96.0}
+	GlassTones        = [2]float64{18.0, 90.0}
 	GlassChroma       = [2]float64{28.0, 8.0}
 	SolidAlpha        = [5]float64{0.0, 0.0, 0.0, 1.0, 0.0}
 	TintLevels        = [2]float64{0.02, 0.98}

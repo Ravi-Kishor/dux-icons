@@ -288,6 +288,38 @@ func OverrideRules(recipe map[string]any) ([]OverrideRule, error) {
 	return rules, nil
 }
 
+// AppArtScale returns the optical correction for one app's tiled artwork.
+func AppArtScale(name string, recipe map[string]any) (float64, error) {
+	rules, err := OverrideRules(recipe)
+	if err != nil {
+		return 0, err
+	}
+	scale := 1.0
+	rel := "apps/" + name
+	for _, rule := range rules {
+		raw, exists := rule.Values["scale"]
+		if !exists {
+			continue
+		}
+		matched := false
+		for _, pattern := range rule.Patterns {
+			if matchGlob(pattern, name) || matchGlob(pattern, rel) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			continue
+		}
+		v, ok := asFiniteFloat(raw)
+		if !ok || v <= 0 || v > 2 {
+			return 0, color.NewBuildError("recipe layout for '%s': scale needs a number above 0 and at most 2, not %v", rel, raw)
+		}
+		scale = v
+	}
+	return scale, nil
+}
+
 // LayoutFor computes the canvas Slot for a single icon using recipe layout defaults and matching overrides.
 func LayoutFor(context, name string, recipe map[string]any, own bool) (color.Slot, error) {
 	layout, _ := recipe["layout"].(map[string]any)

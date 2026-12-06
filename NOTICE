@@ -80,15 +80,27 @@ upstream is shipped.
 
 Each mark lives in its own file so any of them can be replaced on its own.
 
+App artwork
+----------
+
+The full-color replacements for Slack, Ghostty and GNOME Software are original
+vector artwork for Dux Icons (MIT), not copies from another icon theme:
+
+  src/art/apps/slack.svg
+  src/art/apps/com.mitchellh.ghostty.svg
+  src/art/apps/org.gnome.Software.svg
+
 App glyphs
 ----------
 
-The one-color app glyphs drawn by the Themed and Monochrome app icon styles
-are original to Dux Icons (MIT):
+The one-color app glyphs drawn by the Themed, Monochrome and Glass app icon
+styles are original to Dux Icons (MIT):
 
   src/art/symbolic/dev.duxlabs.*-symbolic.svg   our own apps, after their
                                                 full-color art in src/art/apps
+  src/mono/apps/slack.svg                        the Slack mark
   src/mono/apps/com.mitchellh.ghostty.svg       a ghost with a shell prompt
+  src/mono/apps/Alacritty.svg                    a terminal frame and capital A
 
 Every other app glyph is drawn at build time from the app's own icon, or from
 an icon theme installed on the machine; none is shipped.

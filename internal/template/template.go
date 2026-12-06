@@ -444,6 +444,7 @@ func (t *Templates) renderGlass(tile color.Tile, ring string) (string, error) {
 			return "", color.NewBuildError(`%s: a glass tile needs the tile drawn by self-closing elements with fill="@tile"`, t.path)
 		}
 		var underB strings.Builder
+		scale := color.FinishScale(t.strength)
 		fmt.Fprintf(
 			&underB,
 			`<linearGradient id="%s" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="%s">`+
@@ -458,9 +459,23 @@ func (t *Templates) renderGlass(tile color.Tile, ring string) (string, error) {
 		for _, s := range shapes {
 			underB.WriteString(strings.ReplaceAll(s, `fill="@tile"`, sheenFill))
 		}
+		specular := math.Min(color.GlassSpecularCap, color.GlassSpecularBase*scale)
+		fmt.Fprintf(
+			&underB,
+			`<linearGradient id="%s" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="%s">`+
+				`<stop offset="0" stop-color="#fff" stop-opacity="%s"/>`+
+				`<stop offset="%s" stop-color="#fff" stop-opacity="0"/></linearGradient>`,
+			color.GlassSpecularID,
+			color.Fmt(color.Canvas),
+			color.Fmt(specular, 3),
+			color.Fmt(color.GlassSpecularFade),
+		)
+		specularFill := fmt.Sprintf(`fill="url(#%s)"`, color.GlassSpecularID)
+		for _, s := range shapes {
+			underB.WriteString(strings.ReplaceAll(s, `fill="@tile"`, specularFill))
+		}
 		under = underB.String()
 
-		scale := color.FinishScale(t.strength)
 		rim0 := math.RoundToEven(math.Min(GlassRimCap[0], GlassRim[0]*scale)*1000.0) / 1000.0
 		rim1 := math.RoundToEven(math.Min(GlassRimCap[1], GlassRim[1]*scale)*1000.0) / 1000.0
 		var rimPtr *[2]float64
@@ -469,7 +484,7 @@ func (t *Templates) renderGlass(tile color.Tile, ring string) (string, error) {
 			rimPtr = &rim
 		}
 		var err error
-		over, err = EdgeMarkup(t.path, text, ring, rimPtr, true)
+		over, err = EdgeMarkup(t.path, text, ring, rimPtr, false)
 		if err != nil {
 			return "", err
 		}
