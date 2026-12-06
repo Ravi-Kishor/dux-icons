@@ -12,5 +12,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
       - name: run pre-commit hooks
         uses: j178/prek-action@v2

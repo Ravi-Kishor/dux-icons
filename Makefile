@@ -1,21 +1,22 @@
 PREFIX ?= $(HOME)/.local
 BINDIR ?= $(PREFIX)/bin
 DATADIR ?= $(PREFIX)/share/dux-icons
+GO ?= go
+BIN := bin/dux-icons
 
-.PHONY: install link uninstall test lint
+.PHONY: build install link uninstall test lint clean
 
 # DMS runs the `dux-icons` command when it is on PATH.
-install:
-	install -d $(DESTDIR)$(BINDIR) $(DESTDIR)$(DATADIR)/scripts
-	install -m 755 scripts/build.py $(DESTDIR)$(DATADIR)/scripts/build.py
-	install -m 644 index.theme.in $(DESTDIR)$(DATADIR)/index.theme.in
-	rm -rf $(DESTDIR)$(DATADIR)/src
-	cp -R src $(DESTDIR)$(DATADIR)/src
-	ln -sfnr $(DESTDIR)$(DATADIR)/scripts/build.py $(DESTDIR)$(BINDIR)/dux-icons
+build:
+	$(GO) build -o $(BIN) ./cmd/dux-icons
 
-link:
+install: build
+	install -d $(DESTDIR)$(BINDIR)
+	install -m 755 $(BIN) $(DESTDIR)$(BINDIR)/dux-icons
+
+link: build
 	install -d $(BINDIR)
-	ln -sfnr $(CURDIR)/scripts/build.py $(BINDIR)/dux-icons
+	ln -sfnr $(CURDIR)/$(BIN) $(BINDIR)/dux-icons
 
 uninstall:
 	rm -f $(DESTDIR)$(BINDIR)/dux-icons
@@ -24,10 +25,11 @@ uninstall:
 	-rmdir $(DESTDIR)$(DATADIR)
 
 test:
-	python3 -m unittest
+	$(GO) test . ./internal/... ./cmd/...
 
-# Every check CI runs (.pre-commit-config.yaml), over the whole tree. Hooks that
-# fix files (ruff, whitespace) fail the run that changed something, so a failed
-# first pass gets a second one to confirm what is left.
+# Every check CI runs (.pre-commit-config.yaml), over the whole tree.
 lint:
 	@prek run --all-files || prek run --all-files
+
+clean:
+	rm -rf bin

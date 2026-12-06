@@ -40,7 +40,7 @@ Tiles, folders and file types take Material `primary` and `on_primary`. With DMS
 Folders, the home and XDG user folders, trash, network places and the common file types are drawn for the theme and use the same colors: on the tile like your apps (Standard), or as full-color folders and documents with each file type in its own hue (Color).
 
 **App icon styles**
-Keep each app's own artwork (Color), repaint it in two tones of its tile (Tinted), or draw every app as a one-color glyph on a tile in your theme hue (Themed) or in near-neutral gray (Monochrome). Glyphs come from the app's own symbolic icon where it ships one, from a symbolic icon of an icon theme you have installed, or from the app's icon with its backing plate removed.
+Keep each app's own artwork (Color), repaint it in two tones of its tile (Tinted), or draw every app as a one-color glyph on a tile in your theme hue (Themed) or in near-neutral gray (Monochrome), or on a see-through glass tile (Glass). Glyphs come from the app's own symbolic icon where it ships one, from a symbolic icon of an icon theme you have installed, or from the app's icon with its backing plate removed.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="assets/styles-light.png">
@@ -62,7 +62,7 @@ sudo zypper install dux-icons    # openSUSE
 sudo xbps-install -S dux-icons   # Void
 ```
 
-From source, you need Python 3.9 or newer and nothing else:
+From source, you need Go 1.23 or newer and nothing else:
 
 ```bash
 git clone https://github.com/duxlabs-dev/dux-icons.git
@@ -72,9 +72,9 @@ make install
 
 ## Usage
 
-With DMS, pick **Dux Icons** under Settings → Appearance → Icons. DMS rebuilds the theme on every wallpaper or theme change.
+With DMS, once `dux-icons` is installed, pick **Dux Icons** under Settings → Appearance → Icons. DMS runs the generator directly in-process via the `github.com/duxlabs-dev/dux-icons` Go package and rebuilds the theme on every wallpaper or theme change.
 
-Without DMS, give it your two colors. The theme is built into `~/.local/share/icons/dux-icons`:
+Without DMS, run the standalone `dux-icons` CLI with your two colors. The theme is built into `~/.local/share/icons/dux-icons`:
 
 ```bash
 dux-icons --tile '#9ecaff' --glyph '#003258'
@@ -85,7 +85,7 @@ Options, tile shapes, the build recipe and drawing your own icons are covered in
 ## Development
 
 ```bash
-python3 -m unittest
+go test . ./internal/... ./cmd/...
 ```
 
 ## Credits

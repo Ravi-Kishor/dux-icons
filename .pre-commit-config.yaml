@@ -14,21 +14,26 @@ repos:
       - id: check-executables-have-shebangs
       - id: check-shebang-scripts-are-executable
       - id: check-merge-conflict
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
-    hooks:
-      - id: ruff-check
-        args: [--fix]
-      - id: ruff-format
   - repo: https://github.com/rhysd/actionlint
     rev: v1.7.12
     hooks:
       - id: actionlint
   - repo: local
     hooks:
-      - id: unittest
+      - id: gofmt
+        name: gofmt
+        entry: bash -c 'out=$(gofmt -l "$@"); [ -z "$out" ] || { printf "gofmt needed:\n%s\n" "$out" >&2; exit 1; }' --
+        language: system
+        types: [go]
+      - id: go-vet
+        name: go vet
+        entry: go vet . ./internal/... ./cmd/...
+        language: system
+        files: \.go$|^go\.mod$
+        pass_filenames: false
+      - id: go-test
         name: make test
         entry: make test
         language: system
-        files: ^(scripts|src|tests)/|^index\.theme\.in$
+        files: ^(cmd|internal|src|tests)/|\.(go|in)$|^go\.mod$|^(duxicons|embed)\.go$
         pass_filenames: false
